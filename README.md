@@ -24,3 +24,35 @@ Java version: 17.0.17, vendor: Homebrew, runtime: /opt/homebrew/Cellar/openjdk@1
 Default locale: en_MN, platform encoding: UTF-8
 OS name: "mac os x", version: "15.6", arch: "aarch64", family: "mac"
 ```
+
+## Хэсэг A: FSM диаграм
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE : new GumballMachine(n) [n > 0]
+    [*] --> SOLD_OUT : new GumballMachine(n) [n == 0]
+
+    IDLE --> READY : insertCoin / hasCoin=true (true)
+    IDLE --> IDLE : ejectCoin / үл тоомсорлоно (false)
+    IDLE --> IDLE : turnCrank / үл тоомсорлоно (false)
+    IDLE --> IDLE : refill(n) [n > 0] / gumballs += n (true)
+
+    READY --> READY : insertCoin / нэмэлт зоос буцаана (false)
+    READY --> IDLE : ejectCoin / зоос буцаана, hasCoin=false (true)
+    READY --> IDLE : turnCrank [gumballs > 1] / бохь гаргана, gumballs--, hasCoin=false (true)
+    READY --> SOLD_OUT : turnCrank [gumballs == 1] / бохь гаргана, gumballs--, hasCoin=false (true)
+    READY --> READY : refill(n) [n > 0] / gumballs += n (true)
+
+    SOLD_OUT --> SOLD_OUT : insertCoin / зоос шууд буцаана (false)
+    SOLD_OUT --> SOLD_OUT : ejectCoin / үл тоомсорлоно (false)
+    SOLD_OUT --> SOLD_OUT : turnCrank / үл тоомсорлоно (false)
+    SOLD_OUT --> IDLE : refill(n) [n > 0] / gumballs += n (true)
+```
+
+Диаграмд 13 шилжилт, эхлэх цэгээс гарах 2 сум бий. READY төлөвөөс `turnCrank` хийхэд үлдэгдлийн guard-аар хоёр шилжилтэд сална.
+
+`refill(n <= 0)` бүх төлөвт өөрчлөлтгүй, `false` буцаана:
+
+| Event / guard | Төлөв | Үр дүн |
+|---|---|---|
+| `refill(n)` `[n <= 0]` | IDLE, READY, эсвэл SOLD_OUT | Төлөв ба үлдэгдэл өөрчлөгдөхгүй; `false` |
