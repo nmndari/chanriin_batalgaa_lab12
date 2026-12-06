@@ -56,3 +56,25 @@ stateDiagram-v2
 | Event / guard | Төлөв | Үр дүн |
 |---|---|---|
 | `refill(n)` `[n <= 0]` | IDLE, READY, эсвэл SOLD_OUT | Төлөв ба үлдэгдэл өөрчлөгдөхгүй; `false` |
+
+## Хэсэг B: Шилжилтийн 100% хамралтын тестүүд
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|---|---|---|---|---|
+| I1 | `[*]` | `new GumballMachine(n)` | `n > 0` | IDLE | `constructor_withPositiveGumballs_startsIdle` |
+| I2 | `[*]` | `new GumballMachine(n)` | `n == 0` | SOLD_OUT | `constructor_withZeroGumballs_startsSoldOut` |
+| T1 | IDLE | `insertCoin` | — | READY | `idle_insertCoin_movesToReady` |
+| T2 | IDLE | `ejectCoin` | — | IDLE | `idle_ejectCoin_isIgnored` |
+| T3 | IDLE | `turnCrank` | — | IDLE | `idle_turnCrank_isIgnored` |
+| T4 | IDLE | `refill(n)` | `n > 0` | IDLE | `idle_refill_addsGumballsAndStaysIdle` |
+| T5 | READY | `insertCoin` | — | READY | `ready_insertCoin_returnsExtraCoin` |
+| T6 | READY | `ejectCoin` | — | IDLE | `ready_ejectCoin_returnsCoinAndMovesToIdle` |
+| T7 | READY | `turnCrank` | `gumballs > 1` | IDLE | `ready_turnCrank_withMoreThanOneGumball_movesToIdle` |
+| T8 | READY | `turnCrank` | `gumballs == 1` | SOLD_OUT | `ready_turnCrank_withOneGumball_movesToSoldOut` |
+| T9 | READY | `refill(n)` | `n > 0` | READY | `ready_refill_addsGumballsAndStaysReady` |
+| T10 | SOLD_OUT | `insertCoin` | — | SOLD_OUT | `soldOut_insertCoin_returnsCoinAndStaysSoldOut` |
+| T11 | SOLD_OUT | `ejectCoin` | — | SOLD_OUT | `soldOut_ejectCoin_isIgnored` |
+| T12 | SOLD_OUT | `turnCrank` | — | SOLD_OUT | `soldOut_turnCrank_isIgnored` |
+| T13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `soldOut_refill_addsGumballsAndMovesToIdle` |
+
+`mvn clean test` үр дүн: 15 тестээс 14 амжилттай, 1 унасан (`results/mvn-test-B.txt`). `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` assert унаж, `false` хүлээсэн ч `true` авсан; бусад assert-ууд, тухайлбал `SOLD_OUT`, `gumballs == 0`, `dispensed == 1` амжилттай. Энэ нь I3 инвариантын зөрчлийг илрүүллээ. Кодыг засалгүй Хэсэг C-д шилжинэ.
