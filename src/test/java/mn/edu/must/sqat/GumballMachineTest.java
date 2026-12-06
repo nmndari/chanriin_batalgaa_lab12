@@ -232,4 +232,20 @@ class GumballMachineTest {
                 () -> assertEquals(0, machine.getDispensed())
         );
     }
+
+    @Test
+    void lastGumballTurn_clearsCoinFlagAndMovesToSoldOut() {
+        GumballMachine machine = new GumballMachine(1);
+        assertTrue(machine.insertCoin());
+
+        boolean dispensed = machine.turnCrank();
+
+        assertAll(
+                () -> assertTrue(dispensed),
+                () -> assertEquals(GumballMachine.State.SOLD_OUT, machine.getState()),
+                () -> assertFalse(machine.hasCoin()),
+                () -> assertEquals(0, machine.getGumballs()),
+                () -> assertEquals(1, machine.getDispensed())
+        );
+    }
 }
