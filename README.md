@@ -1,6 +1,6 @@
 # Лаборатори №12: Mutation testing — PIT-ээр тестийн чанараа хэмжих
 
-- **Оюутны нэр:** Б. Намуундарь
+- **Овог, нэр:** Б. Намуундарь
 - **Оюутны код:** B232270037
 
 ## Орчин
@@ -49,7 +49,7 @@ stateDiagram-v2
     SOLD_OUT --> IDLE : refill(n) [n > 0] / gumballs += n (true)
 ```
 
-Диаграмд 13 шилжилт, эхлэх цэгээс гарах 2 сум бий. READY төлөвөөс `turnCrank` хийхэд үлдэгдлийн guard-аар хоёр шилжилтэд сална.
+Диаграмд 13 шилжилт, эхлэх цэгээс гарах 2 сум бий. READY төлөвөөс `turnCrank` хийхэд үлдэгдлийн guard-аар хоёр шилжилтэд сална. GitHub Markdown нь `mermaid` code fence доторх диаграмыг рендерлэдэг ([албан ёсны заавар](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)).
 
 `refill(n <= 0)` бүх төлөвт өөрчлөлтгүй, `false` буцаана:
 
@@ -77,11 +77,11 @@ stateDiagram-v2
 | T12 | SOLD_OUT | `turnCrank` | — | SOLD_OUT | `soldOut_turnCrank_isIgnored` |
 | T13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `soldOut_refill_addsGumballsAndMovesToIdle` |
 
-`mvn clean test` үр дүн: 15 тестээс 14 амжилттай, 1 унасан (`results/mvn-test-B.txt`). `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` assert унаж, `false` хүлээсэн ч `true` авсан; бусад assert-ууд, тухайлбал `SOLD_OUT`, `gumballs == 0`, `dispensed == 1` амжилттай. Энэ нь I3 инвариантын зөрчлийг илрүүллээ. Кодыг засалгүй Хэсэг C-д шилжинэ.
+B үеийн `mvn clean test`: `Tests run: 15`, `Failures: 1` (`results/mvn-test-B.txt`). Тусдаа тестүүд шилжилт бүрийн төлөв, буцах утга, үлдэгдэл, dispensed утгын сонгосон жишээг баталсан ч бүх дараалал, бүх оролтын утгыг баталж чадахгүй. `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` унаж, `false` хүлээсэн ч `true` авсан; бусад assert-ууд амжилттай байв. Энэ assert I3 зөрчлийг барьсан.
 
 ## Хэсэг C: Bounded model checker
 
-`ExplorerTest` нь `[insertCoin, ejectCoin, turnCrank, refill(2)]` event-үүдийн 0–5 урттай бүх дарааллыг `[0, 1, 3]` эхний бохьтой тус бүр ажиллуулж, төгсгөлийн төлөвт I1–I3-ыг шалгана. Давхардалгүй 1,365 event дарааллыг 3 эхлэлтэй хослуулж, хоосон дарааллыг оролцуулан нийт 4,095 гүйцэтгэл шалгасан. `results/checker-bug.txt` дахь ажиллуулалтаар 196 гүйцэтгэл (196 ялгаатай event дараалал) инвариант зөрчсөн.
+`mvn test -Dtest=ExplorerTest` (`results/checker-bug.txt`) нь invariant violation илрүүлсэн тул `BUILD FAILURE` болсон. `ExplorerTest` нь `[insertCoin, ejectCoin, turnCrank, refill(2)]` event-үүдийн 0–5 урттай бүх дарааллыг `[0, 1, 3]` эхний бохьтой тус бүр ажиллуулж, дараалал бүрийн эцсийн төлөвт I1–I3-ыг шалгана. Давхардалгүй 1,365 event дарааллыг 3 эхлэлтэй хослуулж, хоосон дарааллыг оролцуулан нийт 4,095 гүйцэтгэл шалгасан. `checker-bug.txt`-д 196 гүйцэтгэл (196 ялгаатай event дараалал) зөрчилтэй гарсан.
 
 Хамгийн богино сөрөг жишээ: эхний бохь `1`, дараалал `[insertCoin, turnCrank]`, зөрчил `I3 (hasCoin == (state == READY))`. Хэсэг B-ийн `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` энэ жишээг мөн барьсан; тиймээс Section B-д уг зөрчил алдагдаагүй.
 
@@ -89,6 +89,25 @@ stateDiagram-v2
 
 D1-д `lastGumballTurn_clearsCoinFlagAndMovesToSoldOut` регресс тестийг засварын өмнө нэмсэн. `results/mvn-test-regression-red.txt`-д 16 тестээс 2 унасан; `ready_turnCrank_withOneGumball_movesToSoldOut` болон регресс тестийн аль аль нь `hasCoin()`-ийг `false` гэж шалгахад `true` авсан. D2-д амжилттай `turnCrank`-ийн дараа төлөв сонгохоос өмнө `hasCoin`-ийг `false` болгов.
 
-Засварын дараах `results/checker-clean.txt`-д гүн 0–5-ын 4,095 гүйцэтгэл, 0 зөрчил бүртгэгдсэн. `results/mvn-test-final.txt`-ийн `mvn clean test` бүх 17 тестийг амжилттай ажиллуулсан.
+D2-ийн засварын diff:
+
+```diff
+ gumballs--;
+ dispensed++;
++hasCoin = false;
+ if (gumballs > 0) {
+-    hasCoin = false;
+     state = State.IDLE;
+ } else {
+     state = State.SOLD_OUT;
+ }
+```
+
+Засварын дараах `results/checker-clean.txt`-д гүн 0–5-ын 4,095 гүйцэтгэл, 0 зөрчил бүртгэгдсэн (`BUILD SUCCESS`). `results/mvn-test-final.txt`-ийн `mvn clean test`-д `GumballMachineTest`: 16 тест, 0 failure; `ExplorerTest`: 1 тест, 0 failure; нийт 17 тест бүгд амжилттай ажилласан. Ингэснээр регресс тест улаанаас ногоон болсон.
 
 Гүн 5 хүртэл зөрчилгүй байгаа нь энэ машин бүх нөхцөлд алдаагүй гэдгийг батлахгүй; зөвхөн сонгосон орон зайд I1–I3 зөрчөөгүйг харуулна. Checker нь эхний бохь `[0, 1, 3]`, дөрвөн event (`refill(2)`-ийг оролцуулан), урт нь 5 хүртэлх дарааллыг л шалгасан. Өөр үлдэгдэл, өөр refill утга, урт дараалал болон загварт ороогүй үйлдлүүд баталгаажаагүй.
+
+
+## Дүгнэлт
+
+FSM-ээс тест гаргах арга нь шилжилт бүрийг тусдаа, уншихад хялбар JUnit жишээ болгож, буцах утга, төлөв, тоолуурыг шалгасан. Энэ арга шилжилтийн алдааг яг аль event дээр байгааг харуулдаг ч бүх дарааллын хослолыг өөрөө хайдаггүй. Инвариант checker нь сонгосон event ба эхлэлүүдийн бүх дарааллыг гүн 5 хүртэл системтэй шалгаж, I3 зөрчсөн хамгийн богино 2 алхмын сөрөг жишээг олсон. Иймээс тестүүд тодорхой үйлдлийн регрессийн хамгаалалт өгсөн бол checker нийлмэл дарааллууд дээр глобал төлөвийн нөхцөлүүдийг шалгасан. Хоёуланг нь хэрэглэснээр нэг нь тодорхой assert-тай тест, нөгөө нь дарааллын автомат хайлтаар бие биеэ нөхөж байна. TLA+ нь системийн төлөв, эхлэл ба шилжилтийг формал спецификац болгон бичүүлж, TLC-ээр finite model-ийн төлөвүүдийг шалган counterexample trace гаргадаг ([TLA+ overview](https://lamport.azurewebsites.net/tla/high-level-view.html), [TLC tools](https://lamport.azurewebsites.net/tla/tools.html)). Ийм хэрэгсэл энэ лабын C хэсгийг илүү олон төлөвийн хувьсагч, event, утгын хүрээ, concurrency interleaving болон safety/liveness шинжийг хамруулан томруулж чадна, гэхдээ finite model-ийн хязгаар ба state-space өсөлт хэвээр үлдэнэ.
