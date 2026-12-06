@@ -78,3 +78,9 @@ stateDiagram-v2
 | T13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `soldOut_refill_addsGumballsAndMovesToIdle` |
 
 `mvn clean test` үр дүн: 15 тестээс 14 амжилттай, 1 унасан (`results/mvn-test-B.txt`). `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` assert унаж, `false` хүлээсэн ч `true` авсан; бусад assert-ууд, тухайлбал `SOLD_OUT`, `gumballs == 0`, `dispensed == 1` амжилттай. Энэ нь I3 инвариантын зөрчлийг илрүүллээ. Кодыг засалгүй Хэсэг C-д шилжинэ.
+
+## Хэсэг C: Bounded model checker
+
+`ExplorerTest` нь `[insertCoin, ejectCoin, turnCrank, refill(2)]` event-үүдийн 0–5 урттай бүх дарааллыг `[0, 1, 3]` эхний бохьтой тус бүр ажиллуулж, төгсгөлийн төлөвт I1–I3-ыг шалгана. Давхардалгүй 1,365 event дарааллыг 3 эхлэлтэй хослуулж, хоосон дарааллыг оролцуулан нийт 4,095 гүйцэтгэл шалгасан. `results/checker-bug.txt` дахь ажиллуулалтаар 196 гүйцэтгэл (196 ялгаатай event дараалал) инвариант зөрчсөн.
+
+Хамгийн богино сөрөг жишээ: эхний бохь `1`, дараалал `[insertCoin, turnCrank]`, зөрчил `I3 (hasCoin == (state == READY))`. Хэсэг B-ийн `ready_turnCrank_withOneGumball_movesToSoldOut` тестийн `assertFalse(machine.hasCoin())` энэ жишээг мөн барьсан; тиймээс Section B-д уг зөрчил алдагдаагүй.
